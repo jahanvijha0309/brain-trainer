@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leaderboard – Brain Trainer</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0c1e; --panel:#12163a; --border:#283280;
+    --accent1:#50c8ff; --accent2:#b450ff; --accent3:#50ffa0;
+    --warn:#ffb428; --danger:#ff4650; --white:#f0f5ff;
+    --grey:#6470a0; --dgrey:#1e2250;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--white);font-family:'Share Tech Mono',monospace;min-height:100vh;padding:1.5rem;}
+  h1{font-family:'Orbitron',sans-serif;font-size:1.8rem;font-weight:900;
+     background:linear-gradient(135deg,var(--accent1),var(--accent2));
+     -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+     text-align:center;margin-bottom:1.5rem;}
+  .tabs{display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.5rem;}
+  .tab{padding:0.4rem 1rem;border:1px solid var(--border);border-radius:20px;
+       background:var(--panel);color:var(--grey);cursor:pointer;font-family:'Share Tech Mono',monospace;
+       font-size:0.8rem;letter-spacing:0.05em;transition:all 0.2s;}
+  .tab.active{border-color:var(--accent1);color:var(--accent1);}
+  .tab:hover{color:var(--white);}
+  table{width:100%;max-width:760px;margin:0 auto;border-collapse:collapse;}
+  th{font-family:'Orbitron',sans-serif;font-size:0.7rem;color:var(--grey);
+     letter-spacing:0.1em;padding:0.6rem 0.8rem;border-bottom:1px solid var(--border);text-align:left;}
+  td{padding:0.75rem 0.8rem;border-bottom:1px solid var(--dgrey);font-size:0.85rem;}
+  tr:hover td{background:var(--dgrey);}
+  .rank{font-family:'Orbitron',sans-serif;font-weight:700;color:var(--grey);}
+  .rank-1{color:gold;} .rank-2{color:silver;} .rank-3{color:#cd7f32;}
+  .score{color:var(--accent3);font-weight:700;}
+  .game-tag{display:inline-block;padding:0.2rem 0.6rem;border-radius:12px;
+            font-size:0.72rem;background:var(--dgrey);border:1px solid var(--border);}
+  .game-memory  {border-color:var(--accent1);color:var(--accent1);}
+  .game-pattern {border-color:var(--accent2);color:var(--accent2);}
+  .game-math    {border-color:var(--accent3);color:var(--accent3);}
+  .game-reaction{border-color:var(--danger);color:var(--danger);}
+  .back{display:inline-block;margin-bottom:1rem;color:var(--grey);text-decoration:none;
+        font-size:0.8rem;border:1px solid var(--border);border-radius:8px;padding:0.35rem 0.8rem;
+        background:var(--panel);transition:color 0.2s;}
+  .back:hover{color:var(--white);}
+  .empty{text-align:center;color:var(--grey);padding:3rem;font-size:0.85rem;}
+</style>
+</head>
+<body>
+<a href="/" class="back">← HOME</a>
+<h1>🏆 LEADERBOARD</h1>
+
+<div class="tabs">
+  <div class="tab active" onclick="load('ALL')" data-game="ALL">ALL GAMES</div>
+  <div class="tab" onclick="load('game_memory')"   data-game="game_memory">MEMORY</div>
+  <div class="tab" onclick="load('game_pattern')"  data-game="game_pattern">PATTERN</div>
+  <div class="tab" onclick="load('game_math')"     data-game="game_math">MATH</div>
+  <div class="tab" onclick="load('game_reaction')" data-game="game_reaction">REACTION</div>
+</div>
+
+<table id="board">
+  <thead>
+    <tr>
+      <th>#</th><th>PLAYER</th><th>GAME</th>
+      <th>SCORE</th><th>LEVEL</th><th>ACCURACY</th><th>DATE</th>
+    </tr>
+  </thead>
+  <tbody id="rows">
+    <tr><td colspan="7" class="empty">Loading…</td></tr>
+  </tbody>
+</table>
+
+<script>
+const GAME_NAMES = {
+  game_memory:'Memory Flash', game_pattern:'Pattern Predict',
+  game_math:'Math Speed', game_reaction:'Reaction Test'
+};
+async function load(game) {
+  document.querySelectorAll('.tab').forEach(t =>
+    t.classList.toggle('active', t.dataset.game === game));
+  const res  = await fetch(`/api/leaderboard?game=${game}&limit=20`);
+  const rows = await res.json();
+  const tbody = document.getElementById('rows');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="7" class="empty">No scores yet — be the first!</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map((r, i) => {
+    const rank  = i + 1;
+    const rc    = rank <= 3 ? `rank-${rank}` : '';
+    const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+    const date  = r.played_at ? r.played_at.slice(0,10) : '—';
+    const gname = GAME_NAMES[r.game] || r.game;
+    const gcls  = r.game;
+    return `<tr>
+      <td class="rank ${rc}">${medal}</td>
+      <td>${r.name}</td>
+      <td><span class="game-tag ${gcls}">${gname}</span></td>
+      <td class="score">${r.score.toLocaleString()}</td>
+      <td>${r.level_reached}</td>
+      <td>${r.accuracy.toFixed(0)}%</td>
+      <td>${date}</td>
+    </tr>`;
+  }).join('');
+}
+load('ALL');
+</script>
+</body>
+</html>

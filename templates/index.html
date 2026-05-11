@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧠 Brain Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0a0c1e;
+    --panel:    #12163a;
+    --border:   #283280;
+    --accent1:  #50c8ff;
+    --accent2:  #b450ff;
+    --accent3:  #50ffa0;
+    --warn:     #ffb428;
+    --danger:   #ff4650;
+    --white:    #f0f5ff;
+    --grey:     #6470a0;
+    --dgrey:    #1e2250;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  canvas#stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+  .page { position: relative; z-index: 1; min-height: 100vh;
+          display: flex; flex-direction: column; align-items: center;
+          justify-content: center; padding: 2rem; }
+
+  h1.logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(2rem, 6vw, 3.8rem);
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    background: linear-gradient(135deg, var(--accent1), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-align: center;
+    filter: drop-shadow(0 0 30px rgba(80,200,255,0.4));
+    animation: pulse-logo 3s ease-in-out infinite;
+  }
+  @keyframes pulse-logo {
+    0%,100% { filter: drop-shadow(0 0 20px rgba(80,200,255,0.3)); }
+    50%      { filter: drop-shadow(0 0 40px rgba(180,80,255,0.6)); }
+  }
+  .tagline { color: var(--grey); font-size: 0.85rem; margin: 0.5rem 0 2rem; letter-spacing: 0.15em; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 440px;
+  }
+
+  label { display: block; font-size: 0.75rem; color: var(--grey);
+          letter-spacing: 0.1em; margin-bottom: 0.4rem; }
+  input[type=text] {
+    width: 100%; padding: 0.75rem 1rem;
+    background: var(--dgrey); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--white);
+    font-family: 'Share Tech Mono', monospace; font-size: 1rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  input[type=text]:focus { border-color: var(--accent1); }
+
+  .btn {
+    display: block; width: 100%; padding: 0.85rem;
+    border: 1px solid; border-radius: 10px;
+    background: var(--panel); color: var(--white);
+    font-family: 'Orbitron', sans-serif; font-size: 0.85rem;
+    font-weight: 700; letter-spacing: 0.08em;
+    cursor: pointer; transition: all 0.2s; text-decoration: none;
+    text-align: center; margin-top: 0.75rem;
+  }
+  .btn:hover { background: var(--border); transform: translateY(-2px); }
+  .btn-play    { border-color: var(--accent1); color: var(--accent1); }
+  .btn-lead    { border-color: var(--accent2); color: var(--accent2); }
+  .btn-prog    { border-color: var(--accent3); color: var(--accent3); }
+
+  .games-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 1rem; width: 100%; max-width: 680px; margin-top: 1.5rem;
+  }
+  .game-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.5rem 1.2rem;
+    cursor: pointer; transition: all 0.25s; text-decoration: none;
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+  .game-card:hover { transform: translateY(-4px); border-color: var(--accent1); }
+  .game-card .icon { font-size: 2rem; }
+  .game-card .name {
+    font-family: 'Orbitron', sans-serif; font-size: 0.8rem;
+    font-weight: 700; letter-spacing: 0.05em;
+  }
+  .game-card .desc { font-size: 0.72rem; color: var(--grey); line-height: 1.5; }
+
+  #player-banner {
+    font-size: 0.8rem; color: var(--grey); margin-bottom: 1rem;
+    letter-spacing: 0.08em;
+  }
+  #player-banner span { color: var(--accent1); }
+
+  #login-section, #main-section { width: 100%; max-width: 680px; }
+  #main-section { display: none; }
+
+  .back-btn {
+    position: fixed; top: 1rem; left: 1rem; z-index: 10;
+    font-family: 'Share Tech Mono', monospace; font-size: 0.8rem;
+    color: var(--grey); background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 0.4rem 0.9rem; cursor: pointer; text-decoration: none;
+    transition: color 0.2s;
+  }
+  .back-btn:hover { color: var(--white); }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<div class="page">
+  <h1 class="logo">🧠 BRAIN TRAINER</h1>
+  <p class="tagline">TRAIN YOUR MIND &nbsp;·&nbsp; BEAT YOUR BEST &nbsp;·&nbsp; CHALLENGE FRIENDS</p>
+
+  <!-- Login -->
+  <div id="login-section">
+    <div class="card">
+      <label>PLAYER NAME</label>
+      <input type="text" id="name-input" placeholder="Enter your name" maxlength="24" autocomplete="off">
+      <button class="btn btn-play" onclick="doLogin()">▶ &nbsp; START TRAINING</button>
+      <a href="/leaderboard" class="btn btn-lead">🏆 &nbsp; LEADERBOARD</a>
+    </div>
+  </div>
+
+  <!-- Game select (shown after login) -->
+  <div id="main-section">
+    <div id="player-banner">WELCOME BACK, <span id="pname-display"></span></div>
+    <div class="games-grid">
+      <a href="/game/memory" class="game-card">
+        <div class="icon">🟦</div>
+        <div class="name" style="color:#50c8ff">MEMORY FLASH</div>
+        <div class="desc">Memorise the tile pattern then reproduce it from memory.</div>
+      </a>
+      <a href="/game/pattern" class="game-card">
+        <div class="icon">🟪</div>
+        <div class="name" style="color:#b450ff">PATTERN PREDICT</div>
+        <div class="desc">Predict what comes next in a colour &amp; shape sequence.</div>
+      </a>
+      <a href="/game/math" class="game-card">
+        <div class="icon">🟩</div>
+        <div class="name" style="color:#50ffa0">MATH SPEED</div>
+        <div class="desc">Solve arithmetic problems before the timer runs out.</div>
+      </a>
+      <a href="/game/reaction" class="game-card">
+        <div class="icon">🔴</div>
+        <div class="name" style="color:#ff4650">REACTION TEST</div>
+        <div class="desc">Click the correct colour targets as fast as possible.</div>
+      </a>
+    </div>
+    <a href="/leaderboard" class="btn btn-lead" style="max-width:340px;margin:1.5rem auto 0;display:block;">
+      🏆 &nbsp; VIEW LEADERBOARD
+    </a>
+  </div>
+</div>
+
+<script>
+// ── Starfield ─────────────────────────────────────────────────────────────────
+const canvas = document.getElementById('stars');
+const ctx    = canvas.getContext('2d');
+let W, H, stars = [];
+function initStars() {
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  stars = Array.from({length: 120}, () => ({
+    x: Math.random()*W, y: Math.random()*H,
+    r: Math.random()*1.5+0.3, spd: Math.random()*0.3+0.05,
+    a: Math.random()*0.6+0.2
+  }));
+}
+function animStars() {
+  ctx.clearRect(0,0,W,H);
+  stars.forEach(s => {
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(80,200,255,${s.a})`;
+    ctx.fill();
+    s.y += s.spd;
+    if (s.y > H) { s.y = 0; s.x = Math.random()*W; }
+  });
+  requestAnimationFrame(animStars);
+}
+window.addEventListener('resize', initStars);
+initStars(); animStars();
+
+// ── Login ─────────────────────────────────────────────────────────────────────
+async function doLogin() {
+  const name = document.getElementById('name-input').value.trim() || 'Player';
+  const res  = await fetch('/api/player/login', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({name})
+  });
+  if (res.ok) {
+    document.getElementById('pname-display').textContent = name;
+    document.getElementById('login-section').style.display = 'none';
+    document.getElementById('main-section').style.display  = 'block';
+  }
+}
+
+document.getElementById('name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+// Auto-show main if already logged in
+fetch('/api/player/me').then(r => r.json()).then(d => {
+  if (d.player_id) {
+    document.getElementById('pname-display').textContent = d.name;
+    document.getElementById('login-section').style.display = 'none';
+    document.getElementById('main-section').style.display  = 'block';
+  }
+});
+</script>
+</body>
+</html>
